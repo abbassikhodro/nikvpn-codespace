@@ -1,9 +1,23 @@
 #!/bin/bash
+set -euo pipefail
+
 CONFIG="/etc/xray/config.json"
+
+if [ ! -f "$CONFIG" ]; then
+    echo "[NikVPN] Error: Config file not found at ${CONFIG}." >&2
+    exit 1
+fi
+
 UUID=$(grep -o '"id": *"[^"]*"' "$CONFIG" | head -1 | grep -o '"[^"]*"$' | tr -d '"')
 
 if [ -z "$UUID" ]; then
-    echo "[NikVPN] Error: UUID not found in config."
+    echo "[NikVPN] Error: UUID not found in config." >&2
+    exit 1
+fi
+
+if [ -z "${CODESPACE_NAME:-}" ]; then
+    echo "[NikVPN] Error: CODESPACE_NAME environment variable is not set." >&2
+    echo "[NikVPN] This script must be run inside a GitHub Codespace." >&2
     exit 1
 fi
 
