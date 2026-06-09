@@ -1,21 +1,24 @@
 #!/bin/bash
-CONFIG="/etc/xray/config.json"
-UUID=$(grep -o '"id": *"[^"]*"' "$CONFIG" | head -1 | grep -o '"[^"]*"$' | tr -d '"')
+
+# shellcheck source=common.sh
+. "$(dirname "$0")/common.sh"
+
+UUID=$(get_uuid)
 
 if [ -z "$UUID" ]; then
-    echo "[NikVPN] Error: UUID not found in config."
+    log "Error: UUID not found in config."
     exit 1
 fi
 
-SNI="${CODESPACE_NAME}-443.app.github.dev"
-LINK="vless://${UUID}@94.130.50.12:443?encryption=none&security=tls&sni=${SNI}&host=${SNI}&fp=chrome&allowInsecure=1&type=xhttp&mode=packet-up&path=%2F#nikvpn-codespace"
+SNI=$(get_sni)
+LINK="vless://${UUID}@94.130.50.12:${LISTEN_PORT}?encryption=none&security=tls&sni=${SNI}&host=${SNI}&fp=chrome&allowInsecure=1&type=xhttp&mode=packet-up&path=%2F#nikvpn-codespace"
 
 echo ""
 echo "========================================"
-echo "🔗 NikVPN - Your VLESS xHTTP Link"
+echo "NikVPN - Your VLESS xHTTP Link"
 echo "========================================"
 echo "${LINK}"
 echo ""
-echo "📌 Make sure port 443 is PUBLIC (check PORTS tab)"
+echo "Make sure port ${LISTEN_PORT} is PUBLIC (check PORTS tab)"
 echo "========================================"
 echo ""

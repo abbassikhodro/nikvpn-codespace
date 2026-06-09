@@ -1,10 +1,14 @@
 #!/bin/bash
-tmux kill-session -t nikvpn 2>/dev/null || true
-tmux new-session -d -s nikvpn
-tmux send-keys -t nikvpn "sudo /usr/local/bin/xray run -c /etc/xray/config.json &>/tmp/xray.log" Enter
+
+# shellcheck source=common.sh
+. "$(dirname "$0")/common.sh"
+
+tmux kill-session -t "$TMUX_SESSION" 2>/dev/null || true
+tmux new-session -d -s "$TMUX_SESSION"
+tmux send-keys -t "$TMUX_SESSION" "sudo ${XRAY_BIN} run -c ${XRAY_CONFIG} &>${XRAY_LOG}" Enter
 sleep 2
 show-link.sh
-tmux new-window -t nikvpn -n keepalive
-tmux send-keys -t nikvpn:keepalive "while true; do curl -s --max-time 5 https://github.com/ -o /dev/null; sleep 180; done" Enter
-echo "[NikVPN] Xray is running in background (tmux session: nikvpn)"
-echo "[NikVPN] View logs: tmux attach -t nikvpn"
+tmux new-window -t "$TMUX_SESSION" -n keepalive
+tmux send-keys -t "${TMUX_SESSION}:keepalive" "while true; do curl -s --max-time 5 ${KEEPALIVE_URL} -o /dev/null; sleep ${KEEPALIVE_INTERVAL}; done" Enter
+log "Xray is running in background (tmux session: ${TMUX_SESSION})"
+log "View logs: tmux attach -t ${TMUX_SESSION}"
