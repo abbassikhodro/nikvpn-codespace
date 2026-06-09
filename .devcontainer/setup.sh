@@ -1,27 +1,30 @@
 #!/bin/sh
 set -e
 
-LATEST=$(curl -sL "https://api.github.com/repos/XTLS/Xray-core/releases/latest" | grep '"tag_name"' | cut -d'"' -f4)
+# shellcheck source=common.sh
+. "$(dirname "$0")/common.sh"
+
+LATEST=$(curl -sL "$XRAY_RELEASES_API" | grep '"tag_name"' | cut -d'"' -f4)
 
 if [ -z "$LATEST" ]; then
-    LATEST="v26.3.27"
+    LATEST="$XRAY_FALLBACK_VERSION"
 fi
 
 TMPDIR="$(mktemp -d)"
 
-echo "[NikVPN] Downloading Xray ${LATEST}..."
-curl -sL "https://github.com/XTLS/Xray-core/releases/download/${LATEST}/Xray-linux-64.zip" -o "${TMPDIR}/xray.zip"
+log "Downloading Xray ${LATEST}..."
+download "${XRAY_DOWNLOAD_BASE}/${LATEST}/Xray-linux-64.zip" "${TMPDIR}/xray.zip"
 unzip -q "${TMPDIR}/xray.zip" -d "${TMPDIR}"
-install -m 755 "${TMPDIR}/xray" /usr/local/bin/xray
+install -m 755 "${TMPDIR}/xray" "$XRAY_BIN"
 
-echo "[NikVPN] Downloading GeoIP..."
-curl -sL "https://github.com/v2fly/geoip/releases/latest/download/geoip.dat" -o /usr/local/bin/geoip.dat
+log "Downloading GeoIP..."
+download "$GEOIP_URL" "$GEOIP_DAT"
 
-echo "[NikVPN] Downloading GeoSite..."
-curl -sL "https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat" -o /usr/local/bin/geosite.dat
+log "Downloading GeoSite..."
+download "$GEOSITE_URL" "$GEOSITE_DAT"
 
 UUID=$(uuidgen)
-sed -i "s/PLACEHOLDER_UUID/${UUID}/" /etc/xray/config.json
+sed -i "s/PLACEHOLDER_UUID/${UUID}/" "$XRAY_CONFIG"
 
 rm -rf "${TMPDIR}"
-echo "[NikVPN] Setup complete. Xray ${LATEST} installed with UUID: ${UUID}"
+log "Setup complete. Xray ${LATEST} installed with UUID: ${UUID}"

@@ -1,21 +1,29 @@
 FROM debian:bookworm-slim
 
+ARG XRAY_CONFIG=/etc/xray/config.json
+ARG XRAY_BIN_DIR=/usr/local/bin
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        bash curl unzip ca-certificates uuid-runtime tmux jq \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /etc/xray
+    && mkdir -p "$(dirname ${XRAY_CONFIG})"
 
-COPY config.json /etc/xray/config.json
+COPY config.json ${XRAY_CONFIG}
+COPY common.sh /tmp/common.sh
 COPY setup.sh /tmp/setup.sh
 
-RUN chmod +x /tmp/setup.sh && /tmp/setup.sh && rm /tmp/setup.sh
+RUN chmod +x /tmp/common.sh /tmp/setup.sh \
+    && /tmp/setup.sh \
+    && rm /tmp/setup.sh
 
-COPY show-link.sh /usr/local/bin/show-link.sh
-COPY start.sh /usr/local/bin/start.sh
+COPY common.sh ${XRAY_BIN_DIR}/common.sh
+COPY show-link.sh ${XRAY_BIN_DIR}/show-link.sh
+COPY start.sh ${XRAY_BIN_DIR}/start.sh
 
-RUN chmod +x /usr/local/bin/show-link.sh \
-    && chmod +x /usr/local/bin/start.sh
+RUN chmod +x ${XRAY_BIN_DIR}/common.sh \
+    && chmod +x ${XRAY_BIN_DIR}/show-link.sh \
+    && chmod +x ${XRAY_BIN_DIR}/start.sh
 
 EXPOSE 443
 
